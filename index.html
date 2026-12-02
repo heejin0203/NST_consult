@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NST 회신 도우미</title>
+<style>
+:root{
+  --bg:#EEF2F1; --surface:#FFFFFF; --ink:#16282C; --muted:#5A6C70; --line:#D3DCDA;
+  --accent:#0E6A64; --accent-ink:#FFFFFF; --accent-soft:#D9EEEB; --sel:#FFF2C9; --sel-line:#D9B53A;
+  --warn:#A8501A; --danger:#B3261E; --shadow:0 1px 2px rgba(10,30,30,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101617; --surface:#192123; --ink:#E3ECEA; --muted:#92A5A8; --line:#2C3A3C;
+    --accent:#5CC4BA; --accent-ink:#0B1E1D; --accent-soft:#1B3533; --sel:#3A3217; --sel-line:#B8982F;
+    --warn:#E39A66; --danger:#F0877F; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{font-size:15px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;gap:20px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top h1{font-size:1.15rem;margin:0;font-weight:700;letter-spacing:-.01em}
+.tabs{display:flex;gap:4px}
+.tab{border:0;background:transparent;padding:7px 14px;border-radius:8px;color:var(--muted);font-weight:600}
+.tab[aria-selected=true]{background:var(--accent-soft);color:var(--accent)}
+.view{padding:16px 20px 60px;max-width:1500px;margin:0 auto}
+.cols{display:flex;flex-direction:column;gap:16px}
+.left{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px;align-items:start}
+.right{display:flex;flex-direction:column;gap:12px}
+@media(max-width:900px){.top{position:static}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.card h2{font-size:1rem;margin:0;font-weight:700}
+.card h3{font-size:.9rem;margin:12px 0 6px;font-weight:700;color:var(--muted)}
+.acts{display:flex;gap:6px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:6px 14px;border-radius:8px;font-weight:600;min-height:36px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--danger)}
+.btn.small{min-height:30px;padding:3px 10px;font-size:.88rem}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:.88rem;color:var(--muted);min-width:0}
+.fld input,.fld select{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 9px;min-height:36px;color:var(--ink);width:100%;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;min-height:36px;background:var(--bg)}
+.seg label{flex:1;text-align:center;padding:6px 0;cursor:pointer;color:var(--muted);font-weight:600}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:.88rem}
+.chip:hover{border-color:var(--accent)}
+.banner{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--accent-soft);font-size:.9rem}
+.banner.new{background:var(--bg);color:var(--muted)}
+.supply-row{display:grid;grid-template-columns:44px 1fr 74px 62px;gap:6px;align-items:end;margin-bottom:8px}
+.supply-row .lbl{font-weight:700;padding-bottom:8px}
+.supply-row.en{grid-template-columns:44px 1fr 74px}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:5px 7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:.84rem}
+table.supply td.low{color:var(--warn)}
+table.supply td:first-child{color:var(--muted)}
+table.supply tr:last-child td{border-bottom:0}
+#resultCard,#supplyCard{grid-column:1/-1}
+table.supply td,table.supply th{text-align:right}
+table.supply td:first-child,table.supply th:first-child{text-align:left}
+table.supply select,table.supply input{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:5px 7px;min-height:34px;color:var(--ink);width:100%}
+table.supply select{min-width:120px}table.supply input{min-width:78px}
+.mut{font-size:.82rem;color:var(--muted);margin-top:2px}
+.basis{width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:6px;padding:3px 6px}
+.basis[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.basis:hover{border-color:var(--accent)}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+.kpi div{background:var(--bg);border-radius:8px;padding:7px 9px}
+.kpi b{display:block;font-size:1.2rem;line-height:1.2}
+.kpi span{font-size:.8rem;color:var(--muted)}
+.kpi .low b{color:var(--warn)}
+.hint{font-size:.84rem;color:var(--muted);margin:6px 0 0}
+details summary{cursor:pointer;color:var(--muted);font-size:.9rem;padding:4px 0}
+.opt{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.opt:first-of-type{border-top:0}
+.opt .copy{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 6px;font-weight:700;min-height:38px;text-align:center;word-break:keep-all}
+.opt .copy:hover{border-color:var(--accent);background:var(--accent-soft)}
+.opt .copy.on{background:var(--sel);border-color:var(--sel-line)}
+.opt p{margin:0;font-size:.92rem;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.opt.wide{grid-template-columns:1fr}
+.opt.wide .copy{text-align:left;padding:8px 12px;font-weight:600}
+[hidden]{display:none!important}
+#g-monitor{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+#g-monitor .opt{grid-template-columns:1fr;border-top:0;padding:0}
+#g-monitor .opt .copy{text-align:left;padding:8px 12px}
+@media(max-width:700px){#g-monitor{grid-template-columns:1fr}}
+.infoRow{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+@media(min-width:1000px){.infoRow{flex-wrap:nowrap;gap:6px}.infoRow .fld{flex:1 1 0;min-width:0}.infoRow .fld.sexf{flex:0 0 88px}.infoRow .fld.aff{flex:1.3 1 0}.infoRow .fld.bmi{flex:0 0 48px}.infoRow .fld.ibwf{flex:0 0 78px}.infoRow .fld span{white-space:nowrap}.infoRow input{padding:6px 5px}}
+@media(min-width:1000px){#infoCard{grid-column:span 2}}
+#rpRef{flex:0 0 72px!important;width:72px}
+.basisrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.bcell{border:1px solid var(--line);border-radius:8px;padding:6px}
+.bval{text-align:right;padding:2px 6px 0;font-weight:600}
+.twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.infoRow .fld{flex:1 1 64px}
+.infoRow .fld.sexf{flex:1 1 96px}
+.infoRow .fld.aff{flex:1 1 88px}
+.infoRow .bmi b{font-size:1.05rem;color:var(--ink);min-height:36px;display:flex;align-items:center}
+.status-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.status-chips .copy{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;font-weight:600}
+.status-chips{flex-wrap:nowrap;gap:4px}
+@media(max-width:900px){.status-chips{flex-wrap:wrap}}
+.status-chips .copy{padding:4px 7px;font-size:.8rem;font-weight:600;white-space:nowrap;min-width:0}
+.status-chips .copy:hover{border-color:var(--accent);background:var(--accent-soft)}
+.status-chips .copy.on{background:var(--sel);border-color:var(--sel-line)}
+.sub{font-size:.84rem;color:var(--muted);margin:0 0 6px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tablewrap{overflow-x:auto}
+.logtable td,.logtable th{white-space:normal;vertical-align:top;text-align:left}
+.logtable td.n,.logtable th.n{text-align:right;white-space:nowrap}
+.up{color:var(--warn)}.dn{color:var(--accent)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.bar .fld{min-width:220px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .15s;max-width:90vw;z-index:20}
+#toast.show{opacity:.96}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+#replyCard{grid-column:1/-1}
+.tpl .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
+.tpl .row b{min-width:66px;font-size:.88rem;color:var(--muted)}
+.tpl .chip{padding:6px 14px;font-size:.95rem;font-weight:600}
+.tpl .chip[aria-pressed=true]{background:var(--sel);border-color:var(--sel-line)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
+.rgrid .span2{grid-column:span 2}
+.rgrid .span3{grid-column:span 3}
+.rgrid .seg label{white-space:nowrap}
+#mealBaseK,#mealBaseP{min-width:90px}
+#rpFrom,#rpTo{min-width:60px}
+#mealPct{flex:0 0 72px!important;min-width:0!important}
+.pair.other #mealPct{flex:1 1 70px!important;min-width:70px!important}
+.protmeal{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+@media(max-width:900px){.protmeal .fld{flex:1 1 100%!important}}
+.pair{display:flex;gap:6px;align-items:center}
+.pair i{font-style:normal;color:var(--muted)}
+.pair input,.pair select{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 9px;min-height:36px;color:var(--ink);min-width:0;flex:1;width:100%}
+#d5Card{grid-column:1/-1}
+#d5Text{width:100%;min-height:96px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:12px 14px;font-family:inherit;font-size:.95rem;line-height:1.6;resize:vertical;white-space:pre-wrap;color:var(--ink)}
+#replyText{width:100%;min-height:440px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:12px 14px;font-family:inherit;font-size:.95rem;line-height:1.6;resize:vertical;white-space:pre-wrap;color:var(--ink)}
+@media(max-width:900px){.rgrid .span2,.rgrid .span3{grid-column:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>NST 회신 도우미</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-work" aria-selected="true" data-tab="work">회신 작성</button>
+    <button class="tab" role="tab" id="tab-log" aria-selected="false" data-tab="log">환자 로그</button>
+  </div>
+</header>
+
+<main id="view-work" class="view">
+  <div class="cols">
+    <section class="right">
+      <section class="card">
+        <div class="card-h"><h2>의사 제언</h2></div>
+        <div id="g-doctor"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>영양사 제언</h2></div>
+        <p class="sub">영양상태를 누르면 그 문구가 복사되고, 아래 NPO·식이 문구의 따옴표 안에 자동으로 들어갑니다.</p>
+        <div class="status-chips" id="statusChips"></div>
+        <div id="g-dietitian"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>간호사 제언</h2></div>
+        <div id="g-nurse"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>모니터링 항목</h2></div>
+        <div id="g-monitor"></div>
+      </section>
+    </section>
+    <aside class="left">
+      <section class="card">
+        <div class="card-h">
+          <h2>환자</h2>
+          <div class="acts">
+            <button class="btn" id="btnReset" type="button">초기화</button>
+            <button class="btn primary" id="btnSave" type="button">저장</button>
+          </div>
+        </div>
+        <label class="fld"><span>환자 등록번호</span>
+          <input id="pid" list="idlist" autocomplete="off" placeholder="등록번호 입력 또는 목록에서 선택">
+        </label>
+        <datalist id="idlist"></datalist>
+        <div class="chips" id="recent" aria-label="최근 저장한 환자"></div>
+        <p class="banner" id="banner" hidden></p>
+      </section>
+
+      <section class="card" id="infoCard">
+        <div class="card-h"><h2>환자 정보</h2></div>
+        <div class="infoRow">
+          <div class="fld sexf"><span>성별</span>
+            <div class="seg" role="radiogroup" aria-label="성별">
+              <label><input type="radio" name="sex" value="M" checked>남</label>
+              <label><input type="radio" name="sex" value="F">여</label>
+            </div>
+          </div>
+          <label class="fld"><span>나이</span><input id="age" type="number" min="0" max="120" step="1" inputmode="numeric"></label>
+          <label class="fld"><span>키 (cm)</span><input id="ht" type="number" min="50" max="230" step="0.1" inputmode="decimal"></label>
+          <label class="fld"><span>체중 (kg)</span><input id="wt" type="number" min="10" max="300" step="0.1" inputmode="decimal"></label>
+          <label class="fld aff"><span>Activity Factor</span><input id="af" type="number" min="1" max="2" step="0.1" value="1.2" inputmode="decimal"></label>
+          <div class="fld bmi ibwf"><span>IBW</span><b id="ibwOut">–</b></div>
+          <div class="fld bmi"><span>BMI</span><b id="bmiOut">–</b></div>
+        </div>
+      </section>
+
+      <section class="card" id="resultCard">
+        <div class="card-h"><h2>계산 결과</h2></div>
+        <div id="result"></div>
+      </section>
+
+      <section class="card" id="supplyCard">
+        <div class="card-h"><h2>공급 영양</h2></div>
+        <div class="tablewrap"><table class="supply">
+          <thead><tr><th></th><th>EN</th><th>PN 1 (TPN)</th><th>PN 2 (추가)</th><th>합계</th><th>%</th><th>목표</th></tr></thead>
+          <tbody>
+            <tr><td></td>
+              <td><select id="enSel" aria-label="EN 제형"></select></td>
+              <td><select id="pn1Sel" aria-label="PN 제형 1"></select></td>
+              <td><select id="pn2Sel" aria-label="PN 제형 2"></select></td>
+              <td></td><td></td><td></td></tr>
+            <tr><td>ml</td>
+              <td><input id="enMl" type="number" min="0" step="10" inputmode="numeric" aria-label="EN ml/day"></td>
+              <td><input id="pn1Ml" type="number" min="0" step="10" inputmode="numeric" aria-label="PN 1 ml/day"></td>
+              <td><input id="pn2Ml" type="number" min="0" step="10" inputmode="numeric" aria-label="PN 2 ml/day"></td>
+              <td></td><td></td><td></td></tr>
+            <tr><td>kcal</td><td id="o-en-kcal"></td><td id="o-pn1-kcal"></td><td id="o-pn2-kcal"></td>
+              <td><b id="o-sum-kcal"></b></td><td id="o-pct"></td>
+              <td><input id="tcn" type="text" inputmode="numeric" placeholder="TCN" aria-label="필요열량 TCN (kcal)"></td></tr>
+            <tr><td>protein</td><td id="o-en-prot"></td><td id="o-pn1-prot"></td><td id="o-pn2-prot"></td>
+              <td><b id="o-sum-prot"></b></td><td id="o-gkg"></td>
+              <td><select id="refW" aria-label="단백질 기준 체중"><option value="CBW">현재 체중</option><option value="IBW">IBW</option></select><div class="mut" id="o-refkg"></div></td></tr>
+            <tr><td>lipid</td><td id="o-en-lip"></td><td id="o-pn1-lip"></td><td id="o-pn2-lip"></td>
+              <td><b id="o-sum-lip"></b></td><td></td><td></td></tr>
+          </tbody>
+        </table></div>
+        <div class="tools">
+          <button class="btn small" type="button" id="cpSupply">현재 공급 문구 복사</button>
+          <button class="btn small" type="button" id="cpNeed">필요열량 문구 복사</button>
+        </div>
+        <p class="hint">제형 1은 TPN 제품(NTS~WNP2), 제형 2는 추가 투여 제품(디펩티벤~5% 포도당)입니다. 1병 기준 용량·열량·단백질·지질 값을 ml/day에 비례해 계산하며. 목표 칸의 TCN은 직접 입력하거나 계산 결과의 기준을 눌러 적용합니다.</p>
+      </section>
+    
+      <section class="card" id="replyCard">
+        <div class="card-h">
+          <h2>회신지</h2>
+          <div class="acts">
+            <button class="btn small" id="rpRegen" type="button" hidden>다시 채우기</button>
+            <button class="btn primary" id="rpCopy" type="button">회신지 복사</button>
+          </div>
+        </div>
+        <div id="tplBox" class="tpl"></div>
+        <div class="rgrid">
+          <div class="protmeal">
+          <label class="fld" style="flex:0 0 150px"><span>일반수액 5DS (cc/hr)</span><input id="d5hr" type="number" min="0" step="1" inputmode="decimal"></label>
+          <label class="fld" style="flex:0 0 120px"><span>TPN 경로</span><select id="pnPath"><option value="auto">자동</option><option value="p">p (말초)</option><option value="c">c (중심)</option></select></label>
+          <div class="fld" style="flex:0 0 330px"><span>단백질 요구량</span>
+            <div class="pair"><select id="rpRef" aria-label="단백질 요구량 기준 체중"><option value="CBW">CBW</option><option value="IBW">IBW</option></select><input id="rpFrom" type="number" min="0" step="0.1" value="1.2" aria-label="단백질 요구량 최소 g/kg"><i>~</i><input id="rpTo" type="number" min="0" step="0.1" value="1.5" aria-label="단백질 요구량 최대 g/kg"></div></div>
+          <div class="fld" style="flex:1 1 470px"><span>식사 종류 / 섭취량 (%)</span>
+            <div class="pair">
+              <div class="seg" role="radiogroup" aria-label="식사 종류" style="flex:0 0 250px">
+                <label><input type="radio" name="mealType" value="일반밥" checked>일반밥</label>
+                <label><input type="radio" name="mealType" value="일반죽">일반죽</label>
+                <label><input type="radio" name="mealType" value="일반미음">일반미음</label>
+                <label><input type="radio" name="mealType" value="기타">기타</label>
+              </div>
+              <span id="mealOtherBox" style="display:contents" hidden><input id="mealBaseK" type="number" min="0" step="10" inputmode="decimal" placeholder="열량 kcal" aria-label="기타 기준 열량"><input id="mealBaseP" type="number" min="0" step="1" inputmode="decimal" placeholder="단백질 g" aria-label="기타 기준 단백질"></span>
+              <input id="mealPct" type="number" min="0" max="100" step="5" inputmode="numeric" aria-label="식사 섭취량 %" placeholder="%" style="flex:1 1 70px;min-width:70px">
+            </div></div>
+          </div>
+          <div class="fld span2"><span>추천 제형 1 (제품 / cc/hr)</span>
+            <div class="pair"><select id="rec1Sel"></select><input id="rec1Hr" type="number" min="0" step="1" inputmode="decimal" aria-label="추천 제형 1 cc/hr"></div></div>
+          <div class="fld span2"><span>추천 제형 2 (제품 / cc/hr)</span>
+            <div class="pair"><select id="rec2Sel"></select><input id="rec2Hr" type="number" min="0" step="1" inputmode="decimal" aria-label="추천 제형 2 cc/hr"></div></div>
+        </div>
+        <textarea id="replyText" aria-label="회신지 예시" spellcheck="false"></textarea>
+        <p class="hint">빈칸은 위 입력값과 계산 결과로 채워집니다. 내용을 직접 고치면 자동 채움이 멈추고 "다시 채우기"가 나타납니다. 값이 없는 칸은 원본 문구처럼 비어 있습니다.</p>
+      </section>
+
+      <section class="card" id="d5Card">
+        <div class="card-h">
+          <div style="display:flex;align-items:center;gap:16px"><h2>기타</h2><label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:.95rem"><input id="cefChk" type="checkbox" style="width:auto;min-height:0">ceftriaxone</label></div>
+          <div class="acts"><button class="btn primary" id="d5Copy" type="button">문구 복사</button></div>
+        </div>
+        <textarea id="d5Text" aria-label="기타 문구" spellcheck="false" placeholder="일반수액 5DS (cc/hr)를 입력하면 문구가 나타납니다. ceftriaxone을 체크하면 그 아래에 이어집니다."></textarea>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<main id="view-log" class="view" hidden>
+  <section class="card">
+    <div class="card-h"><h2>환자별 저장 로그</h2></div>
+    <div class="bar">
+      <label class="fld"><span>환자 등록번호</span><select id="histSel"></select></label>
+      <button class="btn" id="btnLoadLatest" type="button">직전 로그 불러오기</button>
+      <button class="btn danger" id="btnDelPatient" type="button">이 환자 로그 전체 삭제</button>
+    </div>
+    <div class="tablewrap" id="histBody"></div>
+  </section>
+  <section class="card" style="margin-top:12px">
+    <div class="card-h"><h2>백업</h2></div>
+    <p class="sub">로그는 이 브라우저 안(localStorage)에만 저장됩니다. 브라우저 데이터를 지우거나 다른 PC로 옮길 때는 내보내기·가져오기를 사용하세요.</p>
+    <div class="tools">
+      <button class="btn" id="btnExport" type="button">JSON 내보내기</button>
+      <button class="btn" id="btnCsv" type="button">CSV 내보내기</button>
+      <button class="btn" id="btnImport" type="button">JSON 가져오기</button>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const D = {"doctor": [{"label": "NPO", "text": "적절한 영양 공급을 위하여 필요열량(TCN)에 70%이상 도달하도록 정맥영양(PN) 공급하여 주시기 바랍니다."}, {"label": "식이", "text": "적절한 영양 공급을 위하여 필요열량(TCN)에 70%이상 도달하도록 정맥영양(PN) 및 oral diet 공급하여 주시기 바랍니다. 감염, 장관 기능 유지, 혈당 조절 등에서 TPN 보다는 oral diet가 훨씬 안정적이므로, 식사량 증가에 따라 TPN 단계적으로 감량하여 주시기 바랍니다."}, {"label": "EN+PN", "text": "적절한 영양 공급을 위하여 필요열량(TCN)에 70%이상 도달하도록 정맥영양(PN) 및 경장영양(EN) 공급하여 주시기 바랍니다. infection 가능성, E/T조절, 위장관 기능 유지 등의 여러면에서 enteral feeding 이 비교적 안전하므로, EN 적응에 따라 TPN 단계적으로 감량하여 주시기 바랍니다."}], "dietitian": [{"label": "NPO", "text": "환자 \"\" 상태입니다. 현재 TPN 통하여 영양 공급중입니다. GI 기능 안정되면 EN 및 oral diet 고려해 주시기 바랍니다."}, {"label": "식이", "text": "환자 \"\" 상태입니다. 현재 TPN 및 oral diet 통하여 영양 공급중입니다. "}], "nurse": [{"label": "중심", "text": "중심정맥용 catheter관리를 지속적으로 시행하여 주십시오."}, {"label": "말초", "text": "장기간 말초정맥을 통한 영양공급은 venous access site에 phlebitis, infiltration을 유발할 수 있으므로 말초정맥을 통한 영양공급이 길어질 예정이라면 catheter 모니터링 및 중심정맥용 catheter 삽입을 고려 해주시기 바랍니다."}, {"label": "중심+EN", "text": "중심정맥용 catheter관리를 지속적으로 시행하여 주십시오. 사레 걸리지 않게(aspiration 예방을 위하여) 앉혀서  먹이도록 환자 및 보호자 교육 필요합니다. EN공급 중에는 이동은 금지하여 주시기 바랍니다."}, {"label": "말초+EN", "text": "장기간 말초정맥을 통한 영양공급은 venous access site에 phlebitis, infiltration을 유발할 수 있으므로 말초정맥을 통한 영양공급이 길어질 예정이라면 catheter 모니터링 및 중심정맥용 catheter 삽입을 고려 해주시기 바랍니다. 사레 걸리지 않게(aspiration 예방을 위하여) 앉혀서  먹이도록 환자 및 보호자 교육 필요합니다. EN공급 중에는 이동은 금지하여 주시기 바랍니다."}], "monitor": [{"label": "PN", "text": "1) 체중 주 1회\n2) Eyetone BS q 6hrs (for 3days)\n3) 주 2회(첫 2주동안), 주 1회(계속)\nCBC,FBS, BUN/Scr, OT/PT/Alk-P.cpk,Na/K/Cl, Ca/P/Mg,Total protein/albumin,Chol/TG"}, {"label": "EN+PN", "text": "머리부분을 30도 이상 높게 유지\n청진 및  X-ray를 이용한 관의 위치 확인\nVS, Wt, I/O; Daily\nElectrolytes, BUN/Cr; daily -> 안정시 2~3회/wk\nBST: daily\nCa, P, Mg, TP/Alb, TC/TG, LFT; weekly\nnausea/vomiting, aspiration, abdominal distention, bloating, constipation 점검\nGastric residual volume 점검: 급식전\nCBC,FBS, BUN/Scr, OT/PT/Alk-P.cpk,Na/K/Cl, Ca/P/Mg,Total protein/albumin,Chol/TG"}], "status": ["No malnutrition present", "Mild malnutrition", "Moderate malnutrition", "Protein malnutrition", "Severe protein energy malnutrition", "Energy malnutrition"], "en": [{"name": "일반", "cal": 1000, "prot": 36, "lip": 24}, {"name": "DM", "cal": 1000, "prot": 50, "lip": 45}, {"name": "장솔루션", "cal": 1000, "prot": 45, "lip": 35}, {"name": "고단백", "cal": 1000, "prot": 60, "lip": 35}, {"name": "RD+1.5", "cal": 1500, "prot": 65, "lip": 50}, {"name": "RD+2.0", "cal": 2000, "prot": 40, "lip": 80}, {"name": "농축1.5", "cal": 1500, "prot": 70, "lip": 50}, {"name": "키즈", "cal": 1000, "prot": 30, "lip": 50}, {"name": "케토니아", "cal": 1200, "prot": 20, "lip": 120}, {"name": "카보엔", "cal": 690, "prot": 3, "lip": 0}, {"name": "엔커버", "cal": 1000, "prot": 43.8, "lip": 22.3}, {"name": "하모닐란", "cal": 1000, "prot": 48, "lip": 30}], "pn": [{"name": "NTS", "ml": 506.0, "cal": 450.0, "prot": 32.89, "lip": 14.6}, {"name": "SMOK", "ml": 986.0, "cal": 1075.0, "prot": 50.29, "lip": 37.6}, {"name": "SMKP", "ml": 1206.0, "cal": 832.0, "prot": 38.59, "lip": 34.0}, {"name": "OLN", "ml": 1000.0, "cal": 950.0, "prot": 76.0, "lip": 35.0}, {"name": "POPE", "ml": 1000.0, "cal": 700.0, "prot": 25.0, "lip": 30.0}, {"name": "OMAPLP", "ml": 500.0, "cal": 345.4, "prot": 16.0, "lip": 14.1}, {"name": "C10", "ml": 1000.0, "cal": 1170.0, "prot": 50.005, "lip": 0.0}, {"name": "CP11", "ml": 1100.0, "cal": 550.0, "prot": 20.9, "lip": 0.0}, {"name": "WNP2", "ml": 241.0, "cal": 170.0, "prot": 7.71, "lip": 6.8}, {"name": "디펩티벤", "ml": 100.0, "cal": 75.0, "prot": 20.0, "lip": 0.0}, {"name": "토파뉴솔", "ml": 500.0, "cal": 188.0, "prot": 50.0, "lip": 0.0}, {"name": "파미솔", "ml": 500.0, "cal": 133.0, "prot": 30.0, "lip": 0.0}, {"name": "네프리솔", "ml": 250.0, "cal": 50.0, "prot": 13.4, "lip": 0.0}, {"name": "스모프20%", "ml": 500.0, "cal": 950.0, "prot": 0.0, "lip": 100.0}, {"name": "5% 포도당", "ml": 1000.0, "cal": 170.0, "prot": 0.0, "lip": 0.0}], "bmiHint": ["wt *35", "wt", "IBW", "ABW", "IBW *25 or wt *14"]};
+const $ = id => document.getElementById(id);
+const KEY = 'nst_reply_logs_v1';
+
+/* ---------- 저장소 ---------- */
+let memStore = null, storageOk = true;
+try { localStorage.setItem('__t','1'); localStorage.removeItem('__t'); } catch(e){ storageOk = false; }
+function loadAll(){
+  if(!storageOk) return memStore || [];
+  try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : []; } catch(e){ return []; }
+}
+function saveAll(a){
+  if(!storageOk){ memStore = a; return; }
+  try { localStorage.setItem(KEY, JSON.stringify(a)); } catch(e){ storageOk = false; memStore = a; toast('브라우저 저장소를 쓸 수 없습니다. JSON 내보내기로 백업하세요.'); }
+}
+
+/* ---------- 유틸 ---------- */
+const rnd = (n,d=0) => { const f = Math.pow(10,d); return Math.round(n*f)/f; };
+const show = (n,d=0) => isFinite(n) ? String(rnd(n,d)) : '–';
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const stamp = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : NaN; };
+let toastTimer;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2200); }
+async function copyText(text){
+  try { if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; } } catch(e){}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+  ta.remove();
+  if(!ok) window.prompt('자동 복사가 막혀 있습니다. Ctrl+C로 복사하세요.', text);
+  return ok;
+}
+
+/* ---------- 상태 ---------- */
+let picks = { doctor:null, dietitian:null, nurse:null, monitor:[], status:null, reply:null };
+let tpl = null, replyDirty = false;
+let basis = 'ibw25';
+let loadedFor = null;
+
+/* ---------- 제언 버튼 렌더 ---------- */
+const GROUP_NAME = { doctor:'의사', dietitian:'영양사', nurse:'간호사', monitor:'모니터링', monitorExtra:'모니터링' };
+function textFor(group, item){
+  if(group === 'dietitian') return item.text.replace('""', `"${picks.status || ''}"`);
+  return item.text;
+}
+function renderGroup(group){
+  const box = $('g-' + group); box.innerHTML = '';
+  D[group].forEach((item, i) => {
+    const row = document.createElement('div');
+    const wide = false;
+    row.className = 'opt' + (wide ? ' wide' : '');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.textContent = item.label; b.dataset.group = group; b.dataset.i = i;
+    b.setAttribute('aria-label', `${GROUP_NAME[group]} ${item.label} 복사`);
+    b.addEventListener('click', () => onCopy(group, i));
+    row.appendChild(b);
+    if(!wide){
+      const p = document.createElement('p'); p.id = `txt-${group}-${i}`; p.textContent = textFor(group, item);
+      row.appendChild(p);
+    }
+    box.appendChild(row);
+  });
+  markPicks();
+}
+async function onCopy(group, i){
+  const item = D[group][i];
+  const text = textFor(group, item);
+  const ok = await copyText(text);
+  if(group === 'monitor'){ if(!picks.monitor.includes(item.label)) picks.monitor.push(item.label); }
+  else if(group !== 'monitorExtra'){ picks[group] = item.label; }
+  markPicks();
+  if(ok){
+    let msg = `복사됨: ${GROUP_NAME[group]} ${item.label.length > 20 ? item.label.slice(0,20)+'…' : item.label}`;
+    if(group === 'dietitian' && !picks.status) msg += ' (영양상태 미선택: 빈칸으로 복사)';
+    toast(msg);
+  }
+}
+function renderStatus(){
+  const box = $('statusChips'); box.innerHTML = '';
+  D.status.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.textContent = s; b.dataset.status = s;
+    b.addEventListener('click', async () => {
+      picks.status = s; markPicks(); refreshDietitianText();
+      if(await copyText(s)) toast(`복사됨: ${s}`);
+    });
+    box.appendChild(b);
+  });
+}
+function refreshDietitianText(){
+  D.dietitian.forEach((item, i) => { const p = $(`txt-dietitian-${i}`); if(p) p.textContent = textFor('dietitian', item); });
+}
+function markPicks(){
+  document.querySelectorAll('.opt .copy').forEach(b => {
+    const g = b.dataset.group, item = D[g][+b.dataset.i];
+    const on = g === 'monitor' ? picks.monitor.includes(item.label) : (g !== 'monitorExtra' && picks[g] === item.label);
+    b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('#statusChips .copy').forEach(b => {
+    const on = picks.status === b.dataset.status; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+/* ---------- 계산 ---------- */
+function fillSelects(){
+  const mk = (sel, items, blank) => {
+    sel.innerHTML = '';
+    const o = document.createElement('option'); o.value = ''; o.textContent = blank; sel.appendChild(o);
+    items.forEach(it => { const op = document.createElement('option'); op.value = it.name; op.textContent = it.name; sel.appendChild(op); });
+  };
+  mk($('enSel'), D.en, '선택 안 함');
+  mk($('pn1Sel'), D.pn.slice(0,9), '선택 안 함');
+  mk($('pn2Sel'), D.pn.slice(9), '선택 안 함');
+  mk($('rec1Sel'), D.pn.slice(0,9), '선택 안 함');
+  mk($('rec2Sel'), D.pn.slice(0,9), '선택 안 함');
+}
+function compute(){
+  const sex = document.querySelector('input[name=sex]:checked').value;
+  const age = num('age'), h = num('ht'), w = num('wt'), af = num('af') || 1.2;
+  const okHW = h > 0 && w > 0;
+  const ibwRaw = h > 0 ? h*h*(sex === 'M' ? 22 : 21)*1e-4 : NaN;
+  const bmi = okHW ? w/(h*h*1e-4) : NaN;
+  const okAge = isFinite(age) && okHW;
+  const hb = okAge ? (sex === 'M' ? 66.4+13.7*w+5*h-6.8*age : 655.1+9.6*w+1.85*h-4.78*age)*af : NaN;
+  const mif = okAge ? (sex === 'M' ? 10*w+6.25*h-5*age+5 : 10*w+6.25*h-5*age-161)*af : NaN;
+  const ibw25 = isFinite(ibwRaw) ? Math.round(ibwRaw*25/100)*100 : NaN;
+  const ibw30 = isFinite(ibwRaw) ? Math.round(ibwRaw*30/100)*100 : NaN;
+  const ibw = isFinite(ibwRaw) ? rnd(ibwRaw,1) : NaN;
+  const bases = {
+    ibw25:{ label:'IBW ×25', val:ibw25, sentence:'IBW 를 기준으로 계수법(*25)을 적용하면' },
+    ibw30:{ label:'IBW ×30', val:ibw30, sentence:'IBW 를 기준으로 계수법(*30)을 적용하면' },
+    hb:{ label:'Harris-Benedict ×AF', val:hb, sentence:'Harris-Benedict eq(Activity Factor 적용)로 계산하면' },
+    mif:{ label:'Mifflin ×AF', val:mif, sentence:'Mifflin eq(Activity Factor 적용)로 계산하면' }
+  };
+  if(basis !== 'manual'){ const v = bases[basis].val; $('tcn').value = isFinite(v) ? Math.round(v) : ''; }
+  const tcn = parseFloat($('tcn').value);
+  const enItem = D.en.find(x => x.name === $('enSel').value);
+  const enMl = num('enMl') || 0;
+  const en = enItem ? { kcal:enItem.cal*enMl/1000, prot:enItem.prot*enMl/1000, lip:enItem.lip*enMl/1000, ml:enMl } : { kcal:0, prot:0, lip:0, ml:0 };
+  const pnCalc = (selId, mlId) => {
+    const it = D.pn.find(x => x.name === $(selId).value); const ml = num(mlId) || 0;
+    return it ? { kcal:it.cal/it.ml*ml, prot:it.prot/it.ml*ml, lip:it.lip/it.ml*ml, ml } : { kcal:0, prot:0, lip:0, ml:0 };
+  };
+  const pn1 = pnCalc('pn1Sel','pn1Ml'), pn2 = pnCalc('pn2Sel','pn2Ml');
+  const sum = { kcal:en.kcal+pn1.kcal+pn2.kcal, prot:en.prot+pn1.prot+pn2.prot, lip:en.lip+pn1.lip+pn2.lip };
+  const refKind = $('refW').value;
+  const refWt = refKind === 'IBW' ? ibw : w;
+  const pct = tcn > 0 ? sum.kcal/tcn*100 : NaN;
+  const gkg = refWt > 0 ? sum.prot/refWt : NaN;
+  return { sex, age, h, w, af, ibw, ibwRaw, bmi, bases, tcn, en, pn1, pn2, sum, pct, gkg, refKind, refWt };
+}
+function bmiHint(bmi){
+  if(!isFinite(bmi)) return '';
+  const i = bmi < 18.5 ? 0 : bmi < 23 ? 1 : bmi < 25 ? 2 : bmi < 30 ? 3 : 4;
+  return D.bmiHint[i];
+}
+function supplyLabel(c){
+  const p = []; if(c.en.ml > 0) p.push('EN'); if(c.pn1.ml > 0 || c.pn2.ml > 0) p.push('PN');
+  return p.join('+');
+}
+function supplySentence(c){
+  const lab = supplyLabel(c);
+  if(!lab) return '';
+  return `현재 ${lab}으로 공급중인 열량 ${show(c.sum.kcal)}kcal/d, 단백질 ${show(c.sum.prot,1)}g${isFinite(c.gkg) ? `(${show(c.gkg,2)}g/kg)` : ''} 입니다.`;
+}
+function needSentence(c){
+  if(!(c.tcn > 0)) return '';
+  if(basis === 'manual') return `환자의 하루 필요열량은 ${Math.round(c.tcn)}kcal입니다.`;
+  return `환자의 하루 필요열량은 ${c.bases[basis].sentence} ${Math.round(c.tcn)}kcal입니다.`;
+}
+function renderResult(){
+  const c = compute();
+  const set = (id, t) => { $(id).textContent = t; };
+  set('o-en-kcal', show(c.en.kcal)); set('o-pn1-kcal', show(c.pn1.kcal)); set('o-pn2-kcal', show(c.pn2.kcal)); set('o-sum-kcal', show(c.sum.kcal));
+  set('o-en-prot', show(c.en.prot,1)); set('o-pn1-prot', show(c.pn1.prot,1)); set('o-pn2-prot', show(c.pn2.prot,1)); set('o-sum-prot', show(c.sum.prot,1));
+  set('o-en-lip', show(c.en.lip,1)); set('o-pn1-lip', show(c.pn1.lip,1)); set('o-pn2-lip', show(c.pn2.lip,1)); set('o-sum-lip', show(c.sum.lip,1));
+  set('o-pct', isFinite(c.pct) ? show(c.pct) + '%' : '–');
+  $('o-pct').classList.toggle('low', isFinite(c.pct) && c.pct < 70);
+  set('o-gkg', isFinite(c.gkg) ? show(c.gkg,2) + ' g/kg' : '–');
+  set('o-refkg', isFinite(c.refWt) ? show(c.refWt,1) + ' kg' : '');
+  set('ibwOut', isFinite(c.ibw) ? show(c.ibw,1) + ' kg' : '–');
+  set('bmiOut', isFinite(c.bmi) ? show(c.bmi,1) : '–');
+  $('rpRef').value = $('refW').value;
+  const bkeys = ['hb','mif','ibw25','ibw30'];
+  $('result').innerHTML = `
+    <h3>필요열량 기준 (누르면 TCN에 적용)</h3>
+    <div class="basisrow">${bkeys.map(k => `<div class="bcell"><button type="button" class="basis" data-basis="${k}" aria-pressed="${basis===k}">${c.bases[k].label}</button><div class="bval">${show(c.bases[k].val)} kcal</div></div>`).join('')}</div>
+    <p class="hint">원본 시트 BMI 구간 참고: ${bmiHint(c.bmi) || '–'}</p>`;
+  document.querySelectorAll('.basis').forEach(b => b.addEventListener('click', () => { basis = b.dataset.basis; renderResult(); }));
+  renderReply(false);
+}
+function recalc(){
+  // TCN 입력 중 커서를 잃지 않도록: 사용자가 직접 입력 중이 아닐 때만 전체 재렌더
+  renderResult();
+}
+
+/* ---------- 스냅샷 / 로그 ---------- */
+function snapshot(){
+  const c = compute();
+  return {
+    id: $('pid').value.trim(), ts: new Date().toISOString(),
+    sex: c.sex, age: isFinite(c.age) ? c.age : null, ht: isFinite(c.h) ? c.h : null, wt: isFinite(c.w) ? c.w : null, af: c.af,
+    basis, tcn: isFinite(c.tcn) ? Math.round(c.tcn) : null, refW: c.refKind,
+    en: { name: $('enSel').value, ml: num('enMl') || 0 },
+    pn1: { name: $('pn1Sel').value, ml: num('pn1Ml') || 0 },
+    pn2: { name: $('pn2Sel').value, ml: num('pn2Ml') || 0 },
+    picks: JSON.parse(JSON.stringify(picks)),
+    res: { kcal: rnd(c.sum.kcal), prot: rnd(c.sum.prot,1), lip: rnd(c.sum.lip,1), pct: isFinite(c.pct) ? rnd(c.pct) : null, gkg: isFinite(c.gkg) ? rnd(c.gkg,2) : null, bmi: isFinite(c.bmi) ? rnd(c.bmi,1) : null, ibw: isFinite(c.ibw) ? c.ibw : null }
+  };
+}
+function fillForm(s){
+  document.querySelector(`input[name=sex][value=${s.sex || 'M'}]`).checked = true;
+  $('age').value = s.age ?? ''; $('ht').value = s.ht ?? ''; $('wt').value = s.wt ?? ''; $('af').value = s.af ?? 1.2;
+  $('enSel').value = s.en?.name || ''; $('enMl').value = s.en?.ml || '';
+  [['pn1','pn1Sel','pn1Ml'],['pn2','pn2Sel','pn2Ml']].forEach(([k,sel,ml]) => {
+    $(sel).value = s[k]?.name || ''; $(ml).value = s[k]?.ml || '';
+  });
+  basis = s.basis || 'ibw25';
+  $('refW').value = s.refW || 'CBW';
+  if(basis === 'manual' && s.tcn) $('tcn').value = s.tcn;
+  renderResult();
+}
+function latestFor(id){
+  return loadAll().filter(l => l.id === id).sort((a,b) => b.ts.localeCompare(a.ts))[0];
+}
+function refreshIds(){
+  const logs = loadAll();
+  const last = {};
+  logs.forEach(l => { if(!last[l.id] || l.ts > last[l.id]) last[l.id] = l.ts; });
+  const ids = Object.keys(last).sort((a,b) => last[b].localeCompare(last[a]));
+  $('idlist').innerHTML = ids.map(i => `<option value="${i}"></option>`).join('');
+  $('recent').innerHTML = '';
+  ids.slice(0,8).forEach(i => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = i;
+    b.addEventListener('click', () => { $('pid').value = i; onPid(true); });
+    $('recent').appendChild(b);
+  });
+  const cur = $('histSel').value;
+  $('histSel').innerHTML = ids.length ? ids.map(i => `<option value="${i}">${i} (${logs.filter(l=>l.id===i).length}건)</option>`).join('') : '<option value="">저장된 환자 없음</option>';
+  if(ids.includes(cur)) $('histSel').value = cur;
+  return ids;
+}
+function banner(msg, isNew){
+  const b = $('banner'); if(!msg){ b.hidden = true; return; }
+  b.hidden = false; b.textContent = msg; b.className = 'banner' + (isNew ? ' new' : '');
+}
+function onPid(force){
+  const id = $('pid').value.trim();
+  if(!id){ loadedFor = null; banner(''); return; }
+  if(!force && id === loadedFor) return;
+  const l = latestFor(id);
+  if(l){
+    loadedFor = id; fillForm(l);
+    banner(`직전 로그(${stamp(l.ts)})를 불러왔습니다. 달라진 값만 수정하세요.`);
+  } else if(loadedFor && loadedFor !== id){
+    banner(`저장된 로그가 없는 환자입니다. 앞서 불러온 ${loadedFor} 환자의 값이 남아 있으니 필요하면 초기화 후 입력하세요.`, true);
+  } else {
+    banner('저장된 로그가 없는 환자입니다. 새로 입력 후 저장하세요.', true);
+  }
+}
+function resetAll(){
+  $('pid').value = ''; loadedFor = null; banner('');
+  fillForm({ sex:'M', af:1.2, basis:'ibw25', refW:'CBW' });
+  picks = { doctor:null, dietitian:null, nurse:null, monitor:[], status:null, reply:null };
+  resetReply();
+  refreshDietitianText(); markPicks();
+  toast('초기화했습니다');
+}
+function saveLog(){
+  const s = snapshot();
+  if(!s.id){ toast('환자 등록번호를 입력하세요'); $('pid').focus(); return; }
+  const logs = loadAll(); logs.push(s); saveAll(logs);
+  loadedFor = s.id; refreshIds(); renderHist();
+  banner(`${s.id} 로그를 저장했습니다 (${stamp(s.ts)}).`);
+  toast('저장했습니다');
+}
+
+/* ---------- 로그 탭 ---------- */
+function prodText(p){ return p && p.name && p.ml > 0 ? `${p.name} ${p.ml}ml` : ''; }
+function renderHist(){
+  const id = $('histSel').value;
+  const body = $('histBody');
+  if(!id){ body.innerHTML = '<div class="empty">저장된 로그가 없습니다. 회신 작성 탭에서 등록번호를 입력하고 저장하세요.</div>'; return; }
+  const logs = loadAll().filter(l => l.id === id).sort((a,b) => b.ts.localeCompare(a.ts));
+  const rows = logs.map((l, i) => {
+    const prev = logs[i+1];
+    let d = '';
+    if(prev && l.wt != null && prev.wt != null){ const x = rnd(l.wt - prev.wt,1); d = x === 0 ? '' : ` <span class="${x>0?'up':'dn'}">(${x>0?'+':''}${x})</span>`; }
+    const sup = [l.en && l.en.ml>0 ? 'EN ' + prodText(l.en) : '', prodText(l.pn1) && 'PN ' + prodText(l.pn1), prodText(l.pn2) && 'PN ' + prodText(l.pn2)].filter(Boolean).join('<br>') || '–';
+    const p = l.picks || {};
+    const pk = [p.status ? '영양상태: ' + p.status : '', p.doctor ? '의사: ' + p.doctor : '', p.dietitian ? '영양사: ' + p.dietitian : '', p.nurse ? '간호사: ' + p.nurse : '', (p.monitor && p.monitor.length) ? '모니터링: ' + p.monitor.join(', ') : '', p.reply ? '회신지: ' + p.reply : ''].filter(Boolean).join('<br>') || '–';
+    const r = l.res || {};
+    return `<tr>
+      <td>${stamp(l.ts)}</td>
+      <td>${l.sex === 'F' ? '여' : '남'} ${l.age ?? '–'}세</td>
+      <td class="n">${l.ht ?? '–'}</td>
+      <td class="n">${l.wt ?? '–'}${d}</td>
+      <td class="n">${r.bmi ?? '–'}</td>
+      <td class="n">${l.tcn ?? '–'}</td>
+      <td>${sup}</td>
+      <td class="n">${r.kcal ?? '–'}${r.pct != null ? ` (${r.pct}%)` : ''}</td>
+      <td class="n">${r.prot ?? '–'}${r.gkg != null ? ` (${r.gkg})` : ''}</td>
+      <td>${pk}</td>
+      <td><button class="btn small" type="button" data-load="${l.ts}">불러오기</button> <button class="btn small danger" type="button" data-del="${l.ts}">삭제</button></td>
+    </tr>`;
+  }).join('');
+  body.innerHTML = `<table class="logtable"><thead><tr><th>저장일시</th><th>성별/나이</th><th class="n">키 cm</th><th class="n">체중 kg</th><th class="n">BMI</th><th class="n">TCN</th><th>공급 제형</th><th class="n">열량 kcal</th><th class="n">단백질 g (g/kg)</th><th>선택한 제언</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  body.querySelectorAll('[data-load]').forEach(b => b.addEventListener('click', () => {
+    const l = loadAll().find(x => x.id === id && x.ts === b.dataset.load); if(!l) return;
+    $('pid').value = id; loadedFor = id; fillForm(l); banner(`${stamp(l.ts)} 로그를 불러왔습니다.`); switchTab('work'); toast('불러왔습니다');
+  }));
+  body.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+    if(!confirm('이 로그 1건을 삭제할까요?')) return;
+    saveAll(loadAll().filter(x => !(x.id === id && x.ts === b.dataset.del))); refreshIds(); renderHist(); toast('삭제했습니다');
+  }));
+}
+
+/* ---------- 백업 ---------- */
+function download(name, mime, content){
+  const blob = new Blob([content], { type: mime }); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const ymd = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`; };
+function exportJson(){ download(`NST_logs_${ymd()}.json`, 'application/json', JSON.stringify(loadAll(), null, 1)); }
+function exportCsv(){
+  const cols = ['등록번호','저장일시','성별','나이','키','체중','BMI','TCN','EN','PN1','PN2','열량','TCN대비%','단백질g','단백질g/kg','영양상태','의사','영양사','간호사','모니터링'];
+  const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+  const rows = loadAll().sort((a,b) => a.id.localeCompare(b.id) || a.ts.localeCompare(b.ts)).map(l => { const p = l.picks || {}, r = l.res || {};
+    return [l.id, stamp(l.ts), l.sex, l.age, l.ht, l.wt, r.bmi, l.tcn, prodText(l.en), prodText(l.pn1), prodText(l.pn2), r.kcal, r.pct, r.prot, r.gkg, p.status, p.doctor, p.dietitian, p.nurse, (p.monitor||[]).join(' ')].map(q).join(','); });
+  download(`NST_logs_${ymd()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + [cols.map(q).join(','), ...rows].join('\r\n'));
+}
+function importJson(file){
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const incoming = JSON.parse(fr.result); if(!Array.isArray(incoming)) throw new Error('형식 오류');
+      const cur = loadAll(); const seen = new Set(cur.map(l => l.id + '|' + l.ts)); let n = 0;
+      incoming.forEach(l => { if(l && l.id && l.ts && !seen.has(l.id + '|' + l.ts)){ cur.push(l); seen.add(l.id + '|' + l.ts); n++; } });
+      saveAll(cur); refreshIds(); renderHist(); toast(`${n}건을 가져왔습니다`);
+    } catch(e){ toast('가져오기 실패: 올바른 JSON 백업 파일이 아닙니다'); }
+  };
+  fr.readAsText(file);
+}
+
+/* ---------- 탭 ---------- */
+function switchTab(t){
+  ['work','log'].forEach(k => { $('view-' + k).hidden = k !== t; $('tab-' + k).setAttribute('aria-selected', k === t ? 'true' : 'false'); });
+  if(t === 'log'){ const id = $('pid').value.trim(); refreshIds(); if(id && [...$('histSel').options].some(o => o.value === id)) $('histSel').value = id; renderHist(); }
+}
+
+
+/* ---------- 회신지 ---------- */
+const TPLS = [
+  { g:'', items:[['npo','NPO'],['npo_ld','LD 예정'],['oral','oral diet'],['enpn','EN+PN'],['kim','김석중교수님'],['obgy','산부인과'],['rec_npo','NPO 추천제형'],['rec_oral','oral diet 추천제형']] }
+];
+const FAM = {
+  NTS:{ pre:'NTSEF', sizes:[[5,506],[10,1012]] }, SMOK:{ pre:'SMOK', sizes:[[10,986],[15,1477],[20,1970]] },
+  SMKP:{ pre:'SMKP', sizes:[[12,1206],[15,1448],[19,1904]] }, OLN:{ pre:'OLN', sizes:[[10,1000],[15,1500]] },
+  POPE:{ pre:'POPE', sizes:[[10,1000],[15,1500]] }, OMAPLP:{ pre:'OMAPLP5' }, C10:{ pre:'C10' }, CP11:{ pre:'CP11' }, WNP2:{ pre:'WNP2' },
+  '디펩티벤':{ pre:'DP1' }, '토파뉴솔':{ pre:'10TP5' }, '파미솔':{ pre:'PL5' }, '네프리솔':{ pre:'NE2.5' },
+  '스모프20%':{ pre:'D20SMOF5', plain:true }, '5% 포도당':{ pre:'5DW', plain:true }
+};
+const PERI = ['SMKP','POPE','CP11','WNP2','OMAPLP'], CENT = ['NTS','SMOK','OLN','C10'];
+const RTH = { '일반':'일반(RTH)', 'DM':'DM솔루션(RTH)', '장솔루션':'장솔루션(RTH)', '고단백':'고단백(RTH)' };
+const MEALS = { '일반밥':[2000,90], '일반죽':[1800,85], '일반미음':[1200,45] };
+const getMealName = () => (document.querySelector('input[name=mealType]:checked') || {}).value || '일반밥';
+function mealBase(){ const n = getMealName(); return n === '기타' ? [num('mealBaseK'), num('mealBaseP')] : (MEALS[n] || MEALS['일반밥']); }
+function syncMeal(){
+  const other = getMealName() === '기타';
+  $('mealOtherBox').hidden = !other;
+  $('mealPct').parentElement.classList.toggle('other', other);
+}
+const IND = ' '.repeat(16);
+const b1 = (n,d) => isFinite(n) ? String(rnd(n,d)) : '';
+function pnCode(name, mlDay){
+  const f = FAM[name]; if(!f) return name;
+  let code = f.pre;
+  if(f.sizes){ let best = f.sizes[0]; f.sizes.forEach(z => { if(Math.abs(z[1]-mlDay) < Math.abs(best[1]-mlDay)) best = z; }); code = f.pre + best[0]; }
+  return (f.plain ? '' : 'DAM-') + code;
+}
+const rateOf = (name, ml) => (name === 'OMAPLP' && Math.abs(ml-500) < 1) ? '1bag' : `${b1(ml/24,1)}cc/hr`;
+const multi = arr => arr.length <= 1 ? (arr[0] || '') : arr.map((l,i) => `${i+1}) ${l}`).join('\n' + IND);
+function recItem(selId, hrId){
+  const name = $(selId).value, hr = num(hrId), it = D.pn.find(x => x.name === name);
+  if(!it || !(hr > 0)) return null;
+  const ml = hr*24;
+  return { name, ml, kcal:it.cal/it.ml*ml, prot:it.prot/it.ml*ml, code:pnCode(name, ml), rate:`${b1(hr,1)}cc/hr` };
+}
+function buildReply(){
+  const c = compute();
+  const tcn = b1(c.tcn,0), w = c.refWt;
+  const gkOf = p => w > 0 ? b1(p/w,2) : '';
+  const fromG = num('rpFrom'), toG = num('rpTo');
+  let prReq = '';
+  if(w > 0 && fromG > 0) prReq = (toG > 0 && toG !== fromG) ? `${b1(w*fromG,1)}-${b1(w*toG,1)}` : b1(w*fromG,1);
+  const gRange = fromG > 0 ? ((toG > 0 && toG !== fromG) ? `${fromG}-${toG}` : `${fromG}`) : '';
+  // 공급
+  const pnItems = [];
+  [['pn1Sel','pn1'],['pn2Sel','pn2']].forEach(([sel,k]) => { const name = $(sel).value, o = c[k]; if(name && o.ml > 0) pnItems.push({ name, ml:o.ml, kcal:o.kcal, prot:o.prot }); });
+  const pnLines = pnItems.map(p => `${pnCode(p.name,p.ml)} ${rateOf(p.name,p.ml)}: 열량 ${b1(p.kcal,0)}kcal, 단백질 ${b1(p.prot,2)}g`);
+  const supply = multi(pnLines);
+  const pnRates = pnItems.map(p => rateOf(p.name,p.ml)).join(' + ');
+  const enName = $('enSel').value, enOn = enName && c.en.ml > 0;
+  const enLabel = RTH[enName] || enName;
+  const d5hr = num('d5hr'), d5on = d5hr > 0;
+  const d5g = d5on ? d5hr*24*0.05 : 0, d5k = d5g*3.4;
+  const d5part = d5on ? ` 및 일반수액 (5DS ${b1(d5hr,1)}cc/hr)` : '';
+  const d5foot = d5on ? `*D5DS10B-B ${b1(d5hr,1)}cc/hr: glucose ${b1(d5g,1)}g (${b1(d5k,1)}kcal)` : '';
+  let letter = $('pnPath').value === 'auto' ? '' : $('pnPath').value;
+  if(!letter && pnItems[0]){ if(PERI.includes(pnItems[0].name)) letter = 'p'; else if(CENT.includes(pnItems[0].name)) letter = 'c'; }
+  const tpnWord = letter ? `${letter}–TPN` : 'TPN';
+  const kcAll = c.sum.kcal + d5k, prAll = c.sum.prot;
+  const kc = b1(kcAll,0), pr = b1(prAll,2), gk = gkOf(prAll);
+  // 식사
+  const mealName = getMealName(), M = mealBase(), pct = num('mealPct');
+  const mealK = pct > 0 ? M[0]*pct/100 : 0, mealP = pct > 0 ? M[1]*pct/100 : 0;
+  const mealTable = [30,50,70,100].map((p,i) => `${i+1}) ${p}% 섭취: 열량 ${b1(M[0]*p/100,0)}kcal, 단백질 ${b1(M[1]*p/100,1)}g`);
+  // 추천
+  const r1 = recItem('rec1Sel','rec1Hr'), r2 = recItem('rec2Sel','rec2Hr');
+  const recs = [r1, r2].filter(Boolean);
+  const recLine = r => `${r.code} ${r.rate}: 열량 ${b1(r.kcal,0)}kcal, 단백질 ${b1(r.prot,2)}g`;
+  const recText = multi(recs.map(recLine));
+  const sig = a => a.map(x => x.name).sort().join('+');
+  const rk = Math.round(recs.reduce((a,r) => a + r.ml/24, 0)*10), sk = Math.round(pnItems.reduce((a,x) => a + x.ml/24, 0)*10);
+  const dir = !recs.length ? 'keep' : rk > sk ? 'up' : rk < sk ? 'down' : (sig(recs) !== sig(pnItems) ? 'chg' : 'keep');
+  let t = tpl;
+  if(t === 'npo') t = 'npo_' + dir;
+  const recTag = recs.map(r => r.code + ' ' + r.rate).join(' + ');
+  const hdr = rec => [`[ 요구량 ] 열량 ${tcn}kcal, 단백질 ${prReq}g`, `[ 공급량 ] ${supply}`, `[ 추천량 ] ${rec}`];
+  const VIT = '- Commercial TPN에는 vitamin이 포함되어 있지 않습니다. 금식 유지하는 동안 multivitamin 보충투여 고려해주십시오.';
+  const kab = ['pn1Sel','pn2Sel'].some(id => $(id).value === 'C10');
+  const KABBST = '- 중심정맥용 콤비플렉스는 dextrose 고함량제형 (250g/bag) 입니다. TPN 투여 시 BST를 체크하여 180mg/dL이하로 유지하시기 바랍니다.';
+  const BST = kab ? KABBST : '- BST를 체크하여 180mg/dL이하로 유지하시기 바랍니다.';
+  let L = [];
+  switch(t){
+    case 'npo_keep':
+      L = [...hdr('TPN 현 용량 유지'), '', `- 현재 ${tpnWord}${d5part}으로 공급 중인 열량 ${kc}kcal/d, 단백량 ${pr}g(${gk}g/kg)입니다. NPO state 입니다. Diet 시작 전까지 TPN은 현 용량 유지해주시기 바랍니다.`, '', VIT, '', BST]; break;
+    case 'npo_up':
+      L = [...hdr(recText), '', `- 현재 ${tpnWord}${d5part}으로 공급 중인 열량 ${kc}kcal/d, 단백량 ${pr}g(${gk}g/kg)으로 요구량 미만으로 공급 중입니다. NPO state입니다.`, '',
+        `- 곧 식이 재개 예정이라면 TPN 현 용량 유지하셔도 되겠으나, NPO 지속될 예정이라면 좀 더 충분한 영양 공급 위하여 <${r1 ? r1.code + ' ' + r1.rate : ''}> 으로 증량 고려해보시기 바랍니다.`,
+        r1 ? `*${r1.code} ${r1.rate}: 열량 ${b1(r1.kcal,0)}kcal, 단백질 ${b1(r1.prot,2)}g(${gkOf(r1.prot)}g/kg)` : '*(g/kg)', '',
+        '- TPN 증량 시 환자 수분요구량에 맞추어 기타 fluid 공급량 조절해주십시오.', '', VIT, '', BST]; break;
+    case 'npo_chg':
+      L = [...hdr(recText), '', `- 현재 ${tpnWord}${d5part}으로 공급 중인 열량 ${kc}kcal/d, 단백량 ${pr}g(${gk}g/kg)입니다. NPO state 입니다.`, '',
+        `- TPN은 <${recs.map(r => r.code + ' ' + r.rate).join(' + ')}>로 변경 고려해보십시오.`,
+        ...recs.map(r => `*${recLine(r)}(${gkOf(r.prot)}g/kg)`), '', VIT, '', BST]; break;
+    case 'npo_down':
+      L = [...hdr(recText), '', `- 현재 ${tpnWord}${d5part}으로 공급 중인 열량 ${kc}kcal/d, 단백량 ${pr}g(${gk}g/kg)으로 과량 공급 중입니다. TPN은 <${r1 ? r1.code + ' ' + r1.rate : 'cc/hr'}>로 감량하셔도 충분하겠습니다.`, '',
+        '- 과도한 열량공급은 hepatic steatosis, cholestasis, hypercapnia를 유발할 수 있습니다.', '',
+        '- TPN 감량 시 환자 수분요구량에 맞추어 기타 fluid 공급량 조절해주십시오.', '', VIT, '', BST]; break;
+    case 'npo_ld':
+      L = [...hdr('TPN 현 용량 유지'), '', `- 현재 ${tpnWord}${d5part}으로 공급 중인 열량 ${kc}kcal/d, 단백량 ${pr}g(${gk}g/kg)입니다. 오늘 LD 시작 예정입니다. TPN은 현 용량 유지하시다가 식이 진행에 따라 단계적으로 감량 계획해주십시오.`, '',
+        '- 미음식이의 경우 단백질 함량 부족합니다. 가능하다면 LD → SD → TD로 식이 이행 계획해주십시오.', '', BST]; break;
+    case 'oral': {
+      const kcO = kcAll + mealK, prO = prAll + mealP;
+      L = [`[ 요구량 ] 열량 ${tcn}kcal, 단백질 ${prReq}g`, `[ 식사량 ] ${pct > 0 ? pct : ''}% (약 ${pct > 0 ? b1(mealK,0) : ''}kcal, 단백질 ${pct > 0 ? b1(mealP,1) : ''}g)`, `[ 공급량 ] ${supply}`, `[ 추천량 ] ${dir === 'keep' ? 'TPN 현 제형 유지' : recText}`, '',
+        `- 경구 섭취 및 TPN으로 제공되는 열량 약 ${b1(kcO,0)}kcal, 단백량 ${b1(prO,2)}g(${gkOf(prO)}g/kg)${{up:'으로 요구량 미만으로 공급 중입니다.', down:'으로 과량 공급 중입니다.'}[dir] || ' 입니다.'} ${dir === 'keep' ? 'TPN은 현 용량 유지하시며' : `TPN은 <${recTag}>로 ${{up:'증량', down:'감량', chg:'변경'}[dir]}하시며`} 가능한 만큼 경구섭취 독려해주시기 바랍니다.`, '',
+        `- 식사량에 따른 열량, 단백질 제공량 (${mealName}, 1일 기준)`, ...mealTable, '',
+        '- 식이 진행에 문제 없다면 식사량 증가함에 따라 TPN은 단계적으로 감량 계획해주십시오.', '', BST]; break; }
+    case 'enpn': {
+      const enItem = D.en.find(x => x.name === enName);
+      const listTxt = [300,500,600,800,900,1200,1500].map((v,i) => `${i+1}) ${enLabel ? enLabel + ' ' : ''}${v}cc: 열량 ${enItem ? b1(enItem.cal*v/1000,0) : ''}kcal, 단백질 ${enItem ? b1(enItem.prot*v/1000,2) : ''}g`);
+      L = [`[ 요구량 ] 열량 ${tcn}kcal, 단백질 ${prReq}g`, `[ EN 공급량 ] 열량 ${enOn ? b1(c.en.kcal,0) : ''}kcal, 단백질 ${enOn ? b1(c.en.prot,2) : ''}g`, `[ PN 공급량 ] ${supply}`, `[ PN 추천량 ] ${dir === 'keep' ? 'TPN 현 제형 유지' : recText}`, '',
+        `- IBW*25=${b1(c.bases.ibw25.val,0)}kcal, IBW*30=${b1(c.bases.ibw30.val,0)}kcal`, '',
+        `- EN+PN으로 제공되는 열량 약 ${kc}kcal, 단백량 ${pr}g(${gk}g/kg)${{up:'으로 요구량 미만으로 공급 중입니다.', down:'으로 과량 공급 중입니다.'}[dir] || ' 입니다.'} ${dir === 'keep' ? 'TPN은 현 용량 유지해주시고,' : `TPN은 <${recTag}>로 ${{up:'증량', down:'감량', chg:'변경'}[dir]}해주시고,`} 이후 경장영양 더 ${dir === 'up' ? '증량된다면 TPN tapering' : '증량 된다면 TPN 중단'} 고려해주십시오.`, '',
+        '- EN, PN 공급 열량, 단백질', ...listTxt];
+      L.push('', BST);
+      break; }
+    case 'kim':
+      L = [...hdr('현 제형 유지'), '', `- 오늘 pre fluid TPN 으로 공급 예정인 열량 ${kc}kcal, 단백량 ${pr}g(${gk}g/kg) 입니다. 저녁 이후 금식 예정입니다.`, '',
+        '- TPN은 현 용량 유지하시다가 식이 진행에 따라 단계적으로 감량해주십시오.', '', BST]; break;
+    case 'obgy':
+      L = [...hdr('현 제형 유지'), '', `- 금일 수술 후 main ${d5on ? b1(d5hr,1) : ''}cc/hr + tpn ${pnRates || 'cc/hr'} 으로 공급 예정인 열량 ${kc}kcal/d, 단백량 ${pr}g(${gk}g/kg)입니다. NPO state입니다.`, '',
+        '- Diet 시작 전까지 TPN은 현 용량 유지해주시기 바랍니다.', '', BST];
+      if(d5foot) L.push(d5foot); break;
+    case 'rec_npo': {
+      const recHdr = recs.length > 1 ? multi(recs.map(recLine)) : (r1 ? recLine(r1) : '');
+      L = [`[ 요구량 ] 열량 ${tcn}kcal, 단백질 ${prReq}g`, `[ 추천량 ] ${recHdr}`, '',
+        `- IBW*25=${b1(c.bases.ibw25.val,0)}kcal, IBW*30=${b1(c.bases.ibw30.val,0)}kcal`, '',
+        `- 금식 기간 동안 적절한 영양 공급 위해 <${r1 ? r1.code + ' ' + r1.rate : ''}> 고려해보시기 바랍니다.`];
+      if(r1) L.push(`*${recLine(r1)}`);
+      if(r2){ L.push('', `- 2주 이상 TPN 투여 예정이라면 정맥염 등 예방 위해 ★PICC insertion 후★ <${r2.code} ${r2.rate}> 고려해보십시오.`, `*${recLine(r2)}`); }
+      L.push('', VIT, '', BST); break; }
+    case 'rec_oral': {
+      const hasNts = recs.some(r => r.name === 'NTS');
+      L = [`[ 요구량 ] 열량 ${tcn}kcal, 단백질 ${prReq}g`, `[ 식사량 ] ${pct > 0 ? pct : ''}% (약 ${pct > 0 ? b1(mealK,0) : ''}kcal, 단백질 ${pct > 0 ? b1(mealP,1) : ''}g)`, `[ 추천량 ] ${recText}`, '',
+        `- 오늘 아침, 점심 ${pct > 0 ? pct : ''}% 섭취했습니다. ${mealName} 하루 평균 ${pct > 0 ? pct : ''}% 섭취 시 제공되는 열량 ${pct > 0 ? b1(mealK,0) : ''}kcal, 단백량 ${pct > 0 ? b1(mealP,1) : ''}g입니다.`, ''];
+      if(hasNts) L.push('- DAM-NTSEF 는 고단백 제형이나, electrolytes free 제형으로 Na 제한 필요 시 고려해보실 수 있겠습니다.', '');
+      L.push('- 식이 진행에 문제 없다면 식사량 증가함에 따라 TPN은 단계적으로 감량 계획해주십시오.', '', BST); break; }
+  }
+  return L.join('\n');
+}
+const CEFTXT = '*DW-CTR2GJ 투여되고 있습니다. ceftriaxone은 칼슘을 함유하는 TPN과 Y-site incompatible하므로 ceftriaxone 투여중에는 TPN투여 중지하시고 ceftriaxone 투여 전후로 flushing을 권장합니다.';
+function renderD5(){
+  const hr = num('d5hr'), L = [];
+  if(hr > 0){ const g = hr*24*0.05; L.push(`*D5DS10B-A ${b1(hr,1)}cc/hr: glucose ${b1(g,1)}g (${b1(g*3.4,1)}kcal)`); }
+  if($('cefChk').checked) L.push(CEFTXT);
+  $('d5Text').value = L.join('\n');
+}
+function renderReply(force){
+  syncMeal();
+  const ta = $('replyText');
+  if(!tpl){ ta.value = ''; ta.placeholder = '위에서 회신지 종류를 선택하면, 입력값과 계산 결과로 빈칸을 채운 회신지가 여기에 나타납니다.'; $('rpRegen').hidden = true; return; }
+  if(replyDirty && !force){ $('rpRegen').hidden = false; return; }
+  ta.value = buildReply(); replyDirty = false; $('rpRegen').hidden = true;
+}
+function pickTpl(id, label){
+  tpl = id; picks.reply = label;
+  document.querySelectorAll('#tplBox .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false'));
+  renderReply(true);
+}
+function renderTplChips(){
+  const box = $('tplBox'); box.innerHTML = '';
+  TPLS.forEach(g => {
+    const row = document.createElement('div'); row.className = 'row';
+    if(g.g){ const lb = document.createElement('b'); lb.textContent = g.g; row.appendChild(lb); }
+    g.items.forEach(([id,label]) => {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'chip'; bt.textContent = label; bt.dataset.id = id; bt.setAttribute('aria-pressed','false');
+      bt.addEventListener('click', () => pickTpl(id, label)); row.appendChild(bt);
+    });
+    box.appendChild(row);
+  });
+}
+function resetReply(){
+  tpl = null; replyDirty = false;
+  ['d5hr','mealPct','rec1Hr','rec2Hr','mealBaseK','mealBaseP'].forEach(id => { $(id).value = ''; });
+  ['rec1Sel','rec2Sel'].forEach(id => { $(id).value = ''; });
+  $('pnPath').value = 'auto'; $('rpFrom').value = '1.2'; $('rpTo').value = '1.5'; document.querySelector('input[name=mealType][value="일반밥"]').checked = true;
+  document.querySelectorAll('#tplBox .chip').forEach(b => b.setAttribute('aria-pressed','false'));
+  $('cefChk').checked = false; renderD5();
+  renderReply(true);
+}
+
+/* ---------- 초기화 ---------- */
+['doctor','dietitian','nurse','monitor'].forEach(renderGroup);
+renderStatus(); fillSelects(); renderTplChips(); renderResult(); refreshIds(); renderHist();
+['age','ht','wt','af','enMl','enSel','pn1Sel','pn2Sel','pn1Ml','pn2Ml'].forEach(id => $(id).addEventListener('input', recalc));
+document.querySelectorAll('input[name=sex]').forEach(r => r.addEventListener('change', recalc));
+$('tcn').addEventListener('input', () => { basis = 'manual'; renderResult(); });
+$('refW').addEventListener('change', renderResult);
+$('rpRef').addEventListener('change', () => { $('refW').value = $('rpRef').value; renderResult(); });
+$('cpSupply').addEventListener('click', async () => { const t = supplySentence(compute()); if(!t){ toast('EN/PN 제형과 용량을 먼저 입력하세요'); return; } if(await copyText(t)) toast('복사됨: 현재 공급 문구'); });
+$('cpNeed').addEventListener('click', async () => { const t = needSentence(compute()); if(!t){ toast('필요열량(TCN)을 먼저 계산하세요'); return; } if(await copyText(t)) toast('복사됨: 필요열량 문구'); });
+$('pid').addEventListener('input', () => onPid(false));
+$('pid').addEventListener('change', () => onPid(false));
+$('pid').addEventListener('keydown', e => { if(e.key === 'Enter') onPid(true); });
+$('btnReset').addEventListener('click', resetAll);
+['d5hr','pnPath','rpFrom','rpTo','mealPct','mealBaseK','mealBaseP','rec1Sel','rec1Hr','rec2Sel','rec2Hr'].forEach(id => { $(id).addEventListener('input', () => renderReply(false)); $(id).addEventListener('change', () => renderReply(false)); });
+document.querySelectorAll('input[name=mealType]').forEach(r => r.addEventListener('change', () => renderReply(false)));
+$('replyText').addEventListener('input', () => { replyDirty = true; });
+$('rpRegen').addEventListener('click', () => renderReply(true));
+['d5hr','cefChk'].forEach(id => { $(id).addEventListener('input', renderD5); $(id).addEventListener('change', renderD5); });
+$('d5Copy').addEventListener('click', async () => { const t = $('d5Text').value; if(!t.trim()){ toast('일반수액 5DS(cc/hr)를 먼저 입력하세요'); return; } if(await copyText(t)) toast('복사됨: 기타 문구'); });
+renderD5();
+$('rpCopy').addEventListener('click', async () => { const t = $('replyText').value; if(!t.trim()){ toast('회신지 종류를 먼저 선택하세요'); return; } if(await copyText(t)) toast('복사됨: 회신지'); });
+$('btnSave').addEventListener('click', saveLog);
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('histSel').addEventListener('change', renderHist);
+$('btnLoadLatest').addEventListener('click', () => { const id = $('histSel').value; const l = id && latestFor(id); if(!l){ toast('불러올 로그가 없습니다'); return; } $('pid').value = id; loadedFor = id; fillForm(l); banner(`직전 로그(${stamp(l.ts)})를 불러왔습니다.`); switchTab('work'); });
+$('btnDelPatient').addEventListener('click', () => { const id = $('histSel').value; if(!id) return; if(!confirm(`${id} 환자의 로그 ${loadAll().filter(l=>l.id===id).length}건을 모두 삭제할까요?`)) return; saveAll(loadAll().filter(l => l.id !== id)); refreshIds(); renderHist(); toast('삭제했습니다'); });
+$('btnExport').addEventListener('click', exportJson);
+$('btnCsv').addEventListener('click', exportCsv);
+$('btnImport').addEventListener('click', () => $('fileImport').click());
+$('fileImport').addEventListener('change', e => { if(e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; });
+if(!storageOk) toast('이 브라우저에서는 저장소를 쓸 수 없어 이번 세션에만 로그가 유지됩니다.');
+</script>
+</body>
+</html>
